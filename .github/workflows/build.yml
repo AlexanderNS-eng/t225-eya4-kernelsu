@@ -1,5 +1,7 @@
-name: Build KernelSU AnyKernel3 (SM-T225)
-on: [workflow_dispatch]
+name: Build KernelSU AnyKernel3
+on:
+  push:
+  workflow_dispatch:
 
 jobs:
   build:
