@@ -1,7 +1,47 @@
-name: Build Kernel
-on: [push, workflow_dispatch]
+name: Build KernelSU AnyKernel3
+on:
+  push:
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-22.04
     steps:
-      - run: echo Hello
+      - name: Checkout Kernel Source
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y bc bison build-essential curl flex libssl-dev libncurses-dev python3 zip cpio
+
+      - name: Download Samsung Toolchains
+        run: |
+          git clone --depth=1 https://googlesource.com -b android-11.0.0_r48 clang-repo
+          mv clang-repo/clang-r383902 ./clang
+          rm -rf clang-repo
+          git clone --depth=1 https://googlesource.com -b android-11.0.0_r48 gcc64
+
+      - name: Compile Kernel
+        run: |
+          export ANDROID_MAJOR_VERSION=r
+          export ARCH=arm64
+          export SUBARCH=arm64
+          export PATH="$PWD/clang/bin:$PWD/gcc64/bin:$PATH"
+          make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- gta7litewifi_defconfig
+          make -j$(nproc) -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android-
+
+      - name: Package AnyKernel3
+        run: |
+          git clone https://github.com
+          cp out/arch/arm64/boot/Image.gz AnyKernel3/
+          cd AnyKernel3
+          sed -i "s/do.devicecheck=1/do.devicecheck=0/g" anykernel.sh
+          sed -i "s/BLOCK=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/BLOCK=boot;/g" anykernel.sh
+          zip -r9 ../KernelSU-T225-EYA4-AK3.zip * -x .git README.md *placeholder
+
+      - name: Upload AnyKernel3 Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: KernelSU-T225-EYA4-AK3
+          path: KernelSU-T225-EYA4-AK3.zip
