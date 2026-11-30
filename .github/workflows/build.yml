@@ -17,10 +17,10 @@ jobs:
 
       - name: Download Samsung Toolchains
         run: |
-          git clone --depth=1 https://googlesource.com -b android-11.0.0_r48 clang-repo
+          git clone --depth=1 https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 -b android-11.0.0_r48 clang-repo
           mv clang-repo/clang-r383902 ./clang
           rm -rf clang-repo
-          git clone --depth=1 https://googlesource.com -b android-11.0.0_r48 gcc64
+          git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 -b android-11.0.0_r48 gcc64
 
       - name: Compile Kernel
         run: |
