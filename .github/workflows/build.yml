@@ -1,4 +1,4 @@
-name: Build KernelSU AnyKernel3
+name: Build KernelSU AnyKernel3 (SM-T225 EYA4)
 on:
   push:
   workflow_dispatch:
@@ -9,35 +9,57 @@ jobs:
     steps:
       - name: Checkout Kernel Source
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Install Dependencies
         run: |
           sudo apt update
-          sudo apt install -y bc bison build-essential curl flex libssl-dev libncurses-dev python3 zip cpio
+          sudo apt install -y bc bison build-essential curl flex libssl-dev libncurses-dev python3 python-is-python3 zip cpio
 
-      - name: Download Samsung Toolchains
+      - name: Download Toolchains (Clang 12 + GCC 4.9)
         run: |
-          git clone --depth=1 https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 -b android-11.0.0_r48 clang-repo
-          mv clang-repo/clang-r383902 ./clang
+          # Sparse checkout clang-r416183b (standard for Samsung 4.19 Android 14 kernels)
+          git clone --depth=1 --filter=blob:none --sparse https://googlesource.com -b android-12.1.0_r27 clang-repo
+          cd clang-repo
+          git sparse-checkout set clang-r416183b
+          cd ..
+          mv clang-repo/clang-r416183b ./clang
           rm -rf clang-repo
-          git clone --depth=1 https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9 -b android-11.0.0_r48 gcc64
 
-      - name: Compile Kernel
+          # Clone GCC 4.9 for CROSS_COMPILE binutils
+          git clone --depth=1 https://googlesource.com -b android-10.0.0_r47 gcc64
+
+      - name: Compile SM-T225 Kernel
         run: |
-          export ANDROID_MAJOR_VERSION=r
+          export ANDROID_MAJOR_VERSION=u
+          export PLATFORM_VERSION=14
           export ARCH=arm64
           export SUBARCH=arm64
           export PATH="$PWD/clang/bin:$PWD/gcc64/bin:$PATH"
-          make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- gta7litewifi_defconfig
-          make -j$(nproc) -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android-
+
+          # Uses gta7litewifi_defconfig from your merged SM-T220/T225 tree
+          make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
+            CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- \
+            gta7litewifi_defconfig
+
+          make -j$(nproc) -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
+            CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android-
 
       - name: Package AnyKernel3
         run: |
-          git clone https://://github.com
-          cp out/arch/arm64/boot/Image.gz AnyKernel3/
+          git clone --depth=1 https://github.com AnyKernel3
+          
+          # Automatically copy Image.gz-dtb or Image.gz depending on build output
+          if [ -f "out/arch/arm64/boot/Image.gz-dtb" ]; then
+            cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
+          else
+            cp out/arch/arm64/boot/Image.gz AnyKernel3/
+          fi
+
           cd AnyKernel3
           sed -i "s/do.devicecheck=1/do.devicecheck=0/g" anykernel.sh
-          sed -i "s/BLOCK=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/BLOCK=boot;/g" anykernel.sh
+          sed -i "s|BLOCK=/dev/block/platform/omap/omap_hsmmc.0/by-name/boot;|BLOCK=/dev/block/by-name/boot;|g" anykernel.sh
           zip -r9 ../KernelSU-T225-EYA4-AK3.zip * -x .git README.md *placeholder
 
       - name: Upload AnyKernel3 Zip
