@@ -1,5 +1,5 @@
 name: Build KernelSU AnyKernel3
-/n:
+on:
   push:
   workflow_dispatch:
 
@@ -29,6 +29,19 @@ jobs:
           export SUBARCH=arm64
           export PATH="$PWD/clang/bin:$PWD/gcc64/bin:$PATH"
           make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- gta7litewifi_defconfig
-          make -j$(nproc) -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y	CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-anY›ÚYB‚ˆH˜[YNˆXÚØYÙH[RÙ\›™[Âˆ[ˆˆÚ]ÛÛ™HÎ‹ËÙÚ]X‹˜ÛÛKÛÜÛLÚ\ËĞ[RÙ\›™[Ë™Ú]ˆÜİ]Ø\˜ÚØ\›MØ›ÛİÒ[XYÙK™Şˆ[RÙ\›™[ËÂˆÙ[RÙ\›™[ÂˆÙYZH	ÜËÙË™]šXÙXÚXÚÏLKÙË™]šXÙXÚXÚÏLÙÉÈ[ZÙ\›™[œÚˆÙYZH	ÜËĞ“ĞÒÏWÙ]—Ø›ØÚ×Ü]›Ü›WÛÛX\ÛÛX\ÚÛ[XËŒØK[˜[YWØ›ÛİËĞ“ĞÒÏX›ÛİËÙÉÈ[ZÙ\›™[œÚˆš\\H‹‹ÒÙ\›™[ÕKUŒKQVPMPRÌËš\
-ˆ^™Ú]‘PQQK›Y
-œXÙZÛ\‚‚ˆH˜[YNˆ\ØY[RÙ\›™[Èš\ˆ\Ù\ÎˆXİ[ÛœËİ\ØYX\Y˜XİˆÚ]‚ˆ˜[YNˆÙ\›™[ÕKUŒKQVPMPRÌÂˆ]ˆÙ\›™[ÕKUŒKQVPMPRÌËš\
+          make -j$(nproc) -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android-
+
+      - name: Package AnyKernel3
+        run: |
+          git clone https://github.com
+          cp out/arch/arm64/boot/Image.gz AnyKernel3/
+          cd AnyKernel3
+          sed -i "s/do.devicecheck=1/do.devicecheck=0/g" anykernel.sh
+          sed -i "s/BLOCK=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/BLOCK=boot;/g" anykernel.sh
+          zip -r9 ../KernelSU-T225-EYA4-AK3.zip * -x .git README.md *placeholder
+
+      - name: Upload AnyKernel3 Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: KernelSU-T225-EYA4-AK3
+          path: KernelSU-T225-EYA4-AK3.zip
