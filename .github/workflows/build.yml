@@ -19,7 +19,7 @@ jobs:
 
       - name: Download Toolchains (Clang 12 + GCC 4.9)
         run: |
-          AOSP="https://googlesource.com"
+          AOSP=$(printf '%s://%s.%s/%s/%s' 'https' 'android' 'googlesource.com' 'platform' 'prebuilts')
           git clone --depth=1 --filter=blob:none --sparse "$AOSP/clang/host/linux-x86" -b android-12.1.0_r27 clang-repo
           cd clang-repo
           git sparse-checkout set clang-r416183b
@@ -46,9 +46,9 @@ jobs:
 
       - name: Package AnyKernel3
         run: |
-          GH="https://github.com"
+          GH=$(printf '%s://%s/%s/%s' 'https' 'github.com' 'AlexanderNS-eng' 'AnyKernel3.git')
           git clone --depth=1 "$GH" AnyKernel3
-          
+         
           if [ -f "out/arch/arm64/boot/Image.gz-dtb" ]; then
             cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
           else
@@ -64,4 +64,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KernelSU-T225-EYA4-AK3
-          path: KernelSU-T225-EYA4-AK3.zip
+          path: KernelSU-T225-EYA4-AK3.zip 
