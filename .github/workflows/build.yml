@@ -19,7 +19,6 @@ jobs:
 
       - name: Download Toolchains (Clang 12 + GCC 4.9)
         run: |
-          # Sparse checkout clang-r416183b (standard for Samsung 4.19 Android 14 kernels)
           git clone --depth=1 --filter=blob:none --sparse https://googlesource.com -b android-12.1.0_r27 clang-repo
           cd clang-repo
           git sparse-checkout set clang-r416183b
@@ -27,7 +26,6 @@ jobs:
           mv clang-repo/clang-r416183b ./clang
           rm -rf clang-repo
 
-          # Clone GCC 4.9 for CROSS_COMPILE binutils
           git clone --depth=1 https://googlesource.com -b android-10.0.0_r47 gcc64
 
       - name: Compile SM-T225 Kernel
@@ -38,7 +36,6 @@ jobs:
           export SUBARCH=arm64
           export PATH="$PWD/clang/bin:$PWD/gcc64/bin:$PATH"
 
-          # Uses gta7litewifi_defconfig from your merged SM-T220/T225 tree
           make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
             CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- \
             gta7litewifi_defconfig
@@ -50,7 +47,6 @@ jobs:
         run: |
           git clone --depth=1 https://github.com AnyKernel3
           
-          # Automatically copy Image.gz-dtb or Image.gz depending on build output
           if [ -f "out/arch/arm64/boot/Image.gz-dtb" ]; then
             cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
           else
