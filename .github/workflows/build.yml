@@ -19,14 +19,15 @@ jobs:
 
       - name: Download Toolchains (Clang 12 + GCC 4.9)
         run: |
-          git clone --depth=1 --filter=blob:none --sparse https://googlesource.com -b android-12.1.0_r27 clang-repo
+          AOSP="https://googlesource.com"
+          git clone --depth=1 --filter=blob:none --sparse "$AOSP/clang/host/linux-x86" -b android-12.1.0_r27 clang-repo
           cd clang-repo
           git sparse-checkout set clang-r416183b
           cd ..
           mv clang-repo/clang-r416183b ./clang
           rm -rf clang-repo
 
-          git clone --depth=1 https://googlesource.com -b android-10.0.0_r47 gcc64
+          git clone --depth=1 "$AOSP/gcc/linux-x86/aarch64/aarch64-linux-android-4.9" -b android-10.0.0_r47 gcc64
 
       - name: Compile SM-T225 Kernel
         run: |
@@ -45,7 +46,8 @@ jobs:
 
       - name: Package AnyKernel3
         run: |
-          git clone --depth=1 https://github.com AnyKernel3
+          GH="https://github.com"
+          git clone --depth=1 "$GH" AnyKernel3
           
           if [ -f "out/arch/arm64/boot/Image.gz-dtb" ]; then
             cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
