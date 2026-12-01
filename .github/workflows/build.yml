@@ -11,12 +11,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-
       - name: Install Dependencies
         run: |
           sudo apt update
           sudo apt install -y bc bison build-essential curl flex libssl-dev libncurses-dev python3 python-is-python3 zip cpio
-
       - name: Download Toolchains (Clang 12 + GCC 4.9)
         run: |
           AOSP=$(printf '%s://%s.%s/%s/%s' 'https' 'android' 'googlesource.com' 'platform' 'prebuilts')
@@ -26,9 +24,7 @@ jobs:
           cd ..
           mv clang-repo/clang-r416183b ./clang
           rm -rf clang-repo
-
           git clone --depth=1 "$AOSP/gcc/linux-x86/aarch64/aarch64-linux-android-4.9" -b android-10.0.0_r47 gcc64
-
       - name: Compile SM-T225 Kernel
         run: |
           export ANDROID_MAJOR_VERSION=u
@@ -36,32 +32,23 @@ jobs:
           export ARCH=arm64
           export SUBARCH=arm64
           export PATH="$PWD/clang/bin:$PWD/gcc64/bin:$PATH"
-
-          make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
-            CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- \
-            gta7litewifi_defconfig
-
-          make -j$(nproc) -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y \
-            CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android-
-
+          make -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- gta7litewifi_defconfig
+          make -j$(nproc) -C $(pwd) O=$(pwd)/out KCFLAGS=-w CONFIG_SECTION_MISMATCH_WARN_ONLY=y CC=clang CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android-
       - name: Package AnyKernel3
         run: |
           GH=$(printf '%s://%s/%s/%s' 'https' 'github.com' 'AlexanderNS-eng' 'AnyKernel3.git')
           git clone --depth=1 "$GH" AnyKernel3
-         
           if [ -f "out/arch/arm64/boot/Image.gz-dtb" ]; then
             cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
           else
             cp out/arch/arm64/boot/Image.gz AnyKernel3/
           fi
-
           cd AnyKernel3
           sed -i "s/do.devicecheck=1/do.devicecheck=0/g" anykernel.sh
           sed -i "s|BLOCK=/dev/block/platform/omap/omap_hsmmc.0/by-name/boot;|BLOCK=/dev/block/by-name/boot;|g" anykernel.sh
           zip -r9 ../KernelSU-T225-EYA4-AK3.zip * -x .git README.md *placeholder
-
       - name: Upload AnyKernel3 Zip
         uses: actions/upload-artifact@v4
         with:
           name: KernelSU-T225-EYA4-AK3
-          path: KernelSU-T225-EYA4-AK3.zip 
+          path: KernelSU-T225-EYA4-AK3.zip
